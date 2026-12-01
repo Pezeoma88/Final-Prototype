@@ -7,7 +7,6 @@ import {
   RefreshControl,
   ScrollView,
   Text,
-  TouchableWithoutFeedback,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,6 +14,7 @@ import Ionicons from '@react-native-vector-icons/ionicons';
 import Avatar from '../components/Avatar';
 import Badge from '../components/Badge';
 import Card from '../components/Card';
+import KeyboardDismissArea from '../components/KeyboardDismissArea';
 import AppButton from '../components/AppButton';
 import EmptyState from '../components/EmptyState';
 import LoadingState from '../components/LoadingState';
@@ -435,7 +435,7 @@ export default function HomeScreen({
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+        <KeyboardDismissArea>
           <ScrollView
             key={viewKey}
             ref={scrollViewRef}
@@ -475,7 +475,7 @@ export default function HomeScreen({
               renderBoard()
             )}
           </ScrollView>
-        </TouchableWithoutFeedback>
+        </KeyboardDismissArea>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

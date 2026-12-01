@@ -254,7 +254,7 @@ export default function RideDetailsScreen({
             destination={detailsDriver.destination}
             tint={colors.driver}
           />
-          <PickupMapPreview pickup={detailsDriver.pickup} />
+          <PickupMapPreview pickup={detailsDriver.pickup} destination={detailsDriver.destinationPoint} />
         </View>
 
         <InfoRow

@@ -7,13 +7,13 @@ import {
   Pressable,
   ScrollView,
   Text,
-  TouchableWithoutFeedback,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@react-native-vector-icons/ionicons';
 import AppButton from '../components/AppButton';
 import Card from '../components/Card';
+import KeyboardDismissArea from '../components/KeyboardDismissArea';
 import Notice from '../components/Notice';
 import PasswordField from '../components/PasswordField';
 import ResetEmailStatus from '../components/ResetEmailStatus';
@@ -31,10 +31,12 @@ import {
   signInWithUsername,
   signOut,
   signUpWithUsername,
+  startDemoSession,
   updatePassword,
   verifyRecoveryCode,
   verifySignUpCode,
 } from '../lib/auth';
+import { IS_DEMO_MODE } from '../lib/appMode';
 import { normalizeEmail } from '../lib/format';
 import {
   EMAIL_CODE_LENGTH,
@@ -78,7 +80,107 @@ const SECOND = 1000;
 //                             keeps this screen open until it's done
 // Driver/Rider is picked here as before: it's the mode for this session,
 // not a permanent account type.
-export default function SignInScreen({
+// Showcase mode (Prototype 12) shows only the "Try the demo" entry: there
+// are no accounts in the demo, so the username/password forms aren't shown
+// and visitors are never asked for real credentials.
+export default function SignInScreen(props) {
+  return IS_DEMO_MODE ? <DemoSignInScreen {...props} /> : <AccountSignInScreen {...props} />;
+}
+
+function RolePicker({ authRole, setAuthRole, label }) {
+  return (
+    <>
+      <Text style={styles.label}>{label}</Text>
+      <View style={styles.roleRow}>
+        {ROLE_OPTIONS.map((option) => {
+          const isActive = authRole === option.key;
+          const tint = roleColor(option.key);
+          return (
+            <Pressable
+              key={option.key}
+              onPress={() => setAuthRole(option.key)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: isActive }}
+              style={({ pressed }) => [
+                styles.roleTile,
+                isActive && { borderColor: tint, backgroundColor: roleSoftColor(option.key) },
+                pressed && styles.pressed,
+              ]}
+            >
+              <View style={styles.roleTop}>
+                <Ionicons name={option.icon} size={22} color={isActive ? tint : colors.textMuted} />
+                <Ionicons
+                  name={isActive ? 'checkmark-circle' : 'ellipse-outline'}
+                  size={18}
+                  color={isActive ? tint : colors.textFaint}
+                />
+              </View>
+              <Text style={styles.roleTitle}>{option.title}</Text>
+              <Text style={styles.roleDescription}>{option.description}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </>
+  );
+}
+
+function DemoSignInScreen({ authRole, setAuthRole, authNotice, markNewAccount }) {
+  const [isStarting, setIsStarting] = useState(false);
+  const [error, setError] = useState('');
+
+  async function handleTryDemo() {
+    if (isStarting) return;
+    setIsStarting(true);
+    setError('');
+    // Like a returning sign-in: the chosen Driver/Rider mode is used and
+    // the intro is skipped, so visitors land straight on the board.
+    markNewAccount(false);
+    const result = await startDemoSession();
+    if (result.kind === 'error') {
+      markNewAccount(null);
+      setError(result.message);
+      setIsStarting(false);
+    }
+  }
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <StatusBar style={statusBarStyle()} />
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={styles.brand}>
+          <View style={styles.logo}>
+            <Ionicons name="car-sport" size={30} color={colors.textOnAccent} />
+          </View>
+          <Text style={styles.brandName}>CarpoolBoard</Text>
+        </View>
+
+        <Card style={styles.card}>
+          <Text style={styles.title}>Try CarpoolBoard</Text>
+          <Text style={styles.subtitle}>
+            Explore CarpoolBoard with made-up students and rides. No account or email needed. Nothing you do here is
+            saved or shared, and it resets when you start again.
+          </Text>
+
+          {authNotice ? <Notice message={authNotice} tone="warning" style={styles.notice} /> : null}
+
+          <RolePicker authRole={authRole} setAuthRole={setAuthRole} label="Start as…" />
+
+          {error !== '' && <Notice message={error} tone="danger" style={styles.notice} />}
+
+          <AppButton
+            title={isStarting ? 'Starting…' : 'Try the demo'}
+            icon={isStarting ? undefined : 'play-circle-outline'}
+            onPress={handleTryDemo}
+            loading={isStarting}
+          />
+        </Card>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function AccountSignInScreen({
   authRole,
   setAuthRole,
   authNotice,
@@ -428,7 +530,7 @@ export default function SignInScreen({
     <SafeAreaView style={styles.safe}>
       <StatusBar style={statusBarStyle()} />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+        <KeyboardDismissArea>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <View style={styles.brand}>
               <View style={styles.logo}>
@@ -731,7 +833,7 @@ export default function SignInScreen({
               )}
             </View>
           </ScrollView>
-        </TouchableWithoutFeedback>
+        </KeyboardDismissArea>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

@@ -56,3 +56,6 @@ Prototype 11-threat-model.md
 # Private security assessment and audit results
 /PHASE-0-ASSESSMENT.md
 phase0-*-results.*
+
+# Prototype 12: local showcase (demo-mode) web exports
+dist-showcase/

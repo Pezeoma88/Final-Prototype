@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Ionicons from '@react-native-vector-icons/ionicons';
 import { colors, createThemedStyles, getColorScheme, radius, spacing, typography } from '../theme/theme';
 
@@ -18,6 +18,16 @@ import { colors, createThemedStyles, getColorScheme, radius, spacing, typography
 // KeyboardAvoidingView keep it on screen with the keyboard open. It is a
 // plain nested ScrollView rather than a FlatList, which would warn inside
 // the form's ScrollView.
+//
+// Web: each row is a focusable element, so pressing the mouse on one would
+// move focus to it, blur the input and close (unmount) the list before the
+// click arrives, so nothing could be picked. Cancelling the list's mousedown
+// keeps focus in the input until the row's click has been handled, the usual
+// combobox pattern. iOS and Android never get this prop; there,
+// keyboardShouldPersistTaps keeps the input focused through a row tap.
+const keepInputFocusedProps =
+  Platform.OS === 'web' ? { onMouseDown: (event) => event.preventDefault() } : null;
+
 export default function SearchableSelect({
   label,
   icon = 'search',
@@ -134,7 +144,7 @@ export default function SearchableSelect({
       </View>
 
       {isOpen && (
-        <View style={styles.list}>
+        <View style={styles.list} {...keepInputFocusedProps}>
           <ScrollView
             style={styles.listScroll}
             keyboardShouldPersistTaps="handled"

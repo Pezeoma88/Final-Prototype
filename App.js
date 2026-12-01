@@ -3,6 +3,9 @@ import { StatusBar } from 'expo-status-bar';
 import { Alert, BackHandler, Keyboard, Linking, Platform, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { supabase } from './lib/supabase';
+import { APP_MODE, IS_BLOCKED_MODE, IS_DEMO_MODE, describeBlockedReason } from './lib/appMode';
+import DemoModeBanner from './components/DemoModeBanner';
+import { installWebAlert } from './lib/webAlert';
 import {
   BIO_MAX_LENGTH,
   MAX_SEATS,
@@ -94,17 +97,53 @@ applyColorScheme(loadSavedColorScheme());
 // first screen is drawn.
 const initialAccessibilitySettings = loadAccessibilitySettings();
 applyTextScale(getAppTextScale(initialAccessibilitySettings));
+// Web only: confirmations use the browser's dialogs (lib/webAlert.web.js).
+installWebAlert();
 applyHighContrast(shouldUseHighContrast(initialAccessibilitySettings));
 
 // Holds the accessibility settings and shares them (lib/useAccessibility.js).
 // The state lives here, above CarpoolBoard, so a text size change re-renders
 // the whole app and every style sheet picks up the new size.
+//
+// Prototype 12: a build that must fail closed (lib/appMode.js) shows only a
+// configuration error and never renders the board. Showcase (demo) builds
+// show the "Showcase Demo" banner (components/DemoModeBanner.js) above every screen.
 export default function App() {
   const accessibility = useAccessibilityState(initialAccessibilitySettings);
+  if (IS_BLOCKED_MODE) {
+    return (
+      <AccessibilityContext.Provider value={accessibility}>
+        <ConfigurationErrorScreen />
+      </AccessibilityContext.Provider>
+    );
+  }
   return (
     <AccessibilityContext.Provider value={accessibility}>
-      <CarpoolBoard />
+      {IS_DEMO_MODE ? (
+        <View style={appStyles.demoRoot}>
+          <DemoModeBanner />
+          <View style={appStyles.demoContent}>
+            <CarpoolBoard />
+          </View>
+        </View>
+      ) : (
+        <CarpoolBoard />
+      )}
     </AccessibilityContext.Provider>
+  );
+}
+
+function ConfigurationErrorScreen() {
+  return (
+    <SafeAreaProvider>
+      <SafeAreaView style={appStyles.launch}>
+        <StatusBar style={statusBarStyle()} />
+        <Notice
+          message={`CarpoolBoard can't start: ${describeBlockedReason(APP_MODE.reason)}`}
+          tone="danger"
+        />
+      </SafeAreaView>
+    </SafeAreaProvider>
   );
 }
 
@@ -2596,5 +2635,12 @@ const appStyles = createThemedStyles(() => ({
   },
   launchButton: {
     marginTop: 12,
+  },
+  demoRoot: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  demoContent: {
+    flex: 1,
   },
 }));
